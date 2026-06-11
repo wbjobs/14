@@ -99,7 +99,7 @@ export const connectWebSocket = createAsyncThunk(
           },
           () => {
             console.log('WebSocket disconnected from:', url);
-            dispatch(disconnect());
+            dispatch(disconnect({ id, url }));
             reject(); // Reject the promise if the connection is closed
           }
         );
@@ -128,7 +128,10 @@ const websocketSlice = createSlice({
         }, output: {}};
     },
     disconnect: (state, action) => {
-      wsManager.disconnect(action.payload.id); // Ensure the WebSocket is disconnected
+      const { id, url } = action.payload;
+      wsManager.disconnect(id);
+      state.activeSocketURLs = state.activeSocketURLs.filter(u => u !== url);
+      delete state.icdata[id];
     },
     updateIcData: (state, action) => {
       const { id, newIcData } = action.payload;

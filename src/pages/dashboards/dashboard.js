@@ -112,7 +112,7 @@ const Dashboard = ({ isFullscreen, toggleFullscreen }) => {
 
     return () => {
       activeICS.forEach((i) => {
-        dispatch(disconnect({ id: i.id }));
+        dispatch(disconnect({ id: i.id, url: i.websocketurl }));
       });
     };
 
