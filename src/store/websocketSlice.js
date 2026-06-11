@@ -99,7 +99,7 @@ export const connectWebSocket = createAsyncThunk(
           },
           () => {
             console.log('WebSocket disconnected from:', url);
-            dispatch(disconnect());
+            dispatch(disconnect({ id }));
             reject(); // Reject the promise if the connection is closed
           }
         );
@@ -111,13 +111,15 @@ const websocketSlice = createSlice({
   name: 'websocket',
   initialState: {
     icdata: {},
-    activeSocketURLs: []
+    activeSocketURLs: [],
+    socketURLMap: {}
   },
   reducers: {
     addActiveSocket: (state, action) => {
         const {url, id, length} = action.payload.parameters;
         const currentSockets = current(state.activeSocketURLs);
         state.activeSocketURLs = [...currentSockets, url];
+        state.socketURLMap[id] = url;
         state.icdata[id] = {input: {
             sequence: -1,
             length: length,
@@ -128,7 +130,20 @@ const websocketSlice = createSlice({
         }, output: {}};
     },
     disconnect: (state, action) => {
-      wsManager.disconnect(action.payload.id); // Ensure the WebSocket is disconnected
+      const id = action.payload?.id;
+      wsManager.disconnect(id); // Ensure the WebSocket is disconnected
+
+      if (id != null) {
+        // Clean up activeSocketURLs using the stored URL mapping
+        const url = state.socketURLMap[id];
+        if (url) {
+          state.activeSocketURLs = state.activeSocketURLs.filter(u => u !== url);
+        }
+        // Clean up icdata for this IC
+        delete state.icdata[id];
+        // Clean up the URL mapping
+        delete state.socketURLMap[id];
+      }
     },
     updateIcData: (state, action) => {
       const { id, newIcData } = action.payload;
